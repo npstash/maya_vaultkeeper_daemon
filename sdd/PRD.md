@@ -46,6 +46,7 @@
 - **D-04** — A copy of the disk or of a backup gives no key passphrase of the daemon.
 - **D-05** — No memory content of the daemon goes to disk.
 - **D-06** — An update of a vault clone takes effect without a restart of the daemon.
+- **D-07** — Each request for a secret is traceable to its caller.
 
 ## 7. Constraints
 
