@@ -161,8 +161,8 @@ sequenceDiagram
 
 ## 3. System context (C4 level 1)
 
-System boundary: inside are the daemon and the admin command. Near but outside are the library maya-creds, the vault
-clones of the host, the grants files in the deploy folders, the Docker Engine and systemd.
+System boundary: inside are the daemon and the admin command. Near but outside are the vault clones of the
+host, the grants files in the deploy folders, the Docker Engine and systemd.
 
 ```mermaid
 flowchart TD
@@ -222,12 +222,12 @@ flowchart TD
     subgraph K[Daemon]
         SV[Server<br/><i>peercred-rpc</i>] --> CH[Credential handler]
         CH --> VR[Vault reader]
+        VR --> CS[Credential store<br/><i>maya-creds</i>]
         SV --> AL[Audit line]
     end
     AL -->|AUDIT lines, stdout| J[(journald)]
     SV -->|inspect, events, Engine API| E[Docker Engine]
     SV -->|reads| G[(Grants files)]
-    VR -->|credential store, vault source| CS[maya-creds]
     CS -->|reads| V[(Vault clones)]
     CS -->|reads| R[(/run/credentials of the unit)]
 ```
@@ -247,6 +247,8 @@ flowchart TD
     `systemd-creds` provider of maya-creds. See AC-02.
   - The store writes no access log: the vault clone is read-only in the unit.
   - The store opens the vault at each request. See AC-04.
+- **Credential store:** the credential store that the library maya-creds provides. It reads the vault clone and the
+  key passphrase of the unit.
 - **Assembly:** at the start, the daemon calls the process protection of peercred-rpc, reads the configuration and
   makes the server. See AC-03. With `socket.activation: bind`, it gives the socket the group of the configuration and
   mode `0660`.
@@ -280,7 +282,7 @@ flowchart TD
 1. The server identifies the caller. A caller that is not identified gets `-32001`.
 2. The handler reads `vault` and `entry`. A wrong parameter gives `-32602`.
 3. The server reads the grants of the caller.
-4. The handler gets the entry ID of (vault, entry) from the credential store, before the grant check. The ID is
+4. The handler gets the entry ID of (vault, entry) from the vault reader, before the grant check. The ID is
    empty if the vault is not configured or does not open. The handler adds the vault name and the entry ID to the
    audit line. It never adds the system name.
 5. If no entry of `secrets.get` in the grants gives the vault, the handler refuses with `-32001`. It reads no secret of the vault.
@@ -364,6 +366,7 @@ sequenceDiagram
     participant G as Grants files
     participant H as Credential handler
     participant R as Vault reader
+    participant P as Credential store
     participant V as Vault clones
     participant A as Audit line
     participant J as journald
@@ -377,13 +380,15 @@ sequenceDiagram
         S->>G: read the grants files of the caller
         S->>H: parameters, caller, grants
         H->>R: entry ID of (vault, entry)
-        R->>V: open the vault
+        R->>P: entry ID of (vault, entry)
+        P->>V: open the vault
         alt the vault is not granted or not configured
             H-->>S: not granted
         else the vault is granted
             H->>S: check the vault home and the vault clone with the path guard
             H->>R: read (vault, entry)
-            R->>V: open the vault, read the system
+            R->>P: read the system
+            P->>V: open the vault, read the system
             R-->>H: credential, or not found, or does not open
             H-->>S: result or error
         end
