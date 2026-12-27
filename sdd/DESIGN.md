@@ -161,8 +161,8 @@ sequenceDiagram
 
 ## 3. System context (C4 level 1)
 
-System boundary: inside are the daemon and the admin command. Near but outside are the libraries maya-creds and
-peercred-rpc, the vault clones of the host, the grants files in the deploy folders, the Docker Engine and systemd.
+System boundary: inside are the daemon and the admin command. Near but outside are the library maya-creds, the vault
+clones of the host, the grants files in the deploy folders, the Docker Engine and systemd.
 
 ```mermaid
 flowchart TD
@@ -232,9 +232,10 @@ flowchart TD
     CS -->|reads| R[(/run/credentials of the unit)]
 ```
 
-- **Server:** the JSON-RPC server of peercred-rpc. It takes the socket of the socket unit, or binds the socket of
-  the configuration. It identifies the caller, reads and checks the grants files, and gives the audit line of each
-  request to the audit line component. peercred-rpc defines its behaviour and its limits. See AC-01.
+- **Server:** the JSON-RPC server that the library peercred-rpc provides. It takes the socket of the socket unit, or
+  binds the socket of the configuration. It identifies the caller, reads and checks the grants files, and gives the
+  audit line of each request to the audit line component. peercred-rpc defines its behaviour and its limits. See
+  AC-01.
 - **Credential handler:** the method `secrets.get`. It checks the grant of the vault and the vault paths, and gives
   the url, the authority information and the secrets of the system. See KF-01.
 - **Audit line:** an `AuditSink` of peercred-rpc. It writes the audit line of the daemon from the line of the server.
@@ -346,7 +347,7 @@ The other verbs:
 | Component | Interface | Used by |
 | --- | --- | --- |
 | Credential handler | Read and check the parameters of `secrets.get`. Check a grant entry. Do a request | Server |
-| Vault reader | Give the credential of (vault, system): the url, the authority information and the secrets. Or "not found", or "does not open" | Credential handler |
+| Vault reader | Give the credential of (vault, system): the url, the authority information and the secrets. Or "not found", or "does not open". Give the entry ID of (vault, system), or nothing if the vault is not configured or does not open | Credential handler |
 | Audit line | Write one audit line of the daemon for each line of the server | Server |
 
 ## 7. Key flows
