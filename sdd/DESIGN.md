@@ -245,7 +245,6 @@ flowchart TD
   - The configuration gives the vault home of each vault name. No other folder is searched.
   - Only the clone key of the recipient of the configuration opens a vault. The key passphrase comes from the
     `systemd-creds` provider of maya-creds. See AC-02.
-  - The store writes no access log: the vault clone is read-only in the unit.
   - The store opens the vault at each request. See AC-04.
 - **Credential store:** the credential store that the library maya-creds provides. It reads the vault clone and the
   key passphrase of the unit.
@@ -349,7 +348,7 @@ The other verbs:
 | Component | Interface | Used by |
 | --- | --- | --- |
 | Credential handler | Read and check the parameters of `secrets.get`. Check a grant entry. Do a request | Server |
-| Vault reader | Give the credential of (vault, system): the url, the authority information and the secrets. Or "not found", or "does not open". Give the entry ID of (vault, system), or nothing if the vault is not configured or does not open | Credential handler |
+| Vault reader | Give the credential of (vault, system): the url, the authority information and the secrets. Or "not found", or "does not open". Give the entry ID of (vault, system), or nothing if the vault is not configured or does not open. A read writes no line into the access log of the credential store in the vault home | Credential handler |
 | Audit line | Write one audit line of the daemon for each line of the server | Server |
 
 ## 7. Key flows
