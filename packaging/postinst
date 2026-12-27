@@ -38,10 +38,20 @@ configure)
         systemctl daemon-reload
     fi
     if [ ! -f "$config" ]; then
-        echo "$package: no configuration. The units stay disabled. Do these steps:"
-        echo "  1. Write $config with the keys of section 8.1 of the design:"
-        echo "     https://github.com/npstash/vaultkeeper_daemon/blob/main/sdd/DESIGN.md#81-configuration"
-        echo "  2. Run: sudo $package configure"
+        cat <<MSG
+$package: no configuration. The units stay disabled. Do these steps:
+  1. Write $config with these required keys:
+       recipient: <the clone key name of the daemon in each vault>
+       socket:
+         path: <the absolute path of the socket>
+         group: <the group of the clients of the socket>
+       grants:
+         deploy_root: <the absolute path of the folder that holds each grants folder>
+       vaults:
+         - name: <the name of the vault in the requests>
+           path: <the absolute path of the vault home that the daemon reads>
+  2. Run: sudo $package configure
+MSG
     elif ! systemd_runs; then
         echo "$package: systemd does not run. When it runs, run: sudo $package configure"
     elif ! "$package" configure; then

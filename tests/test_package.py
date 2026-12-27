@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import io
+import re
 import subprocess
 import tarfile
+import textwrap
 from pathlib import Path
 
 import pytest
+
+from vaultkeeper_daemon.config import ConfigError, parse_config
 
 PROJECT = Path(__file__).resolve().parent.parent
 PACKAGE = "maya-creds-vaultkeeper-daemon"
@@ -110,3 +114,26 @@ def test_maintainer_scripts(deb: Path, tmp_path: Path) -> None:
     postinst = (tmp_path / "postinst").read_text(encoding="utf-8")
     assert "pip install --no-input --disable-pip-version-check" in postinst
     assert "[ -d /run/systemd/system ]" in postinst
+
+
+def test_postinst_shows_the_required_keys(deb: Path, tmp_path: Path) -> None:
+    """Without a configuration, the postinst shows a configuration with each required key and no other document."""
+    subprocess.run(args=["dpkg-deb", "--control", str(deb), str(tmp_path)], check=True)
+    postinst = (tmp_path / "postinst").read_text(encoding="utf-8")
+    steps = postinst[postinst.index("Do these steps:"):postinst.index("2. Run:")]
+    assert "1. Write $config with these required keys:" in steps
+    assert "http" not in steps and "section" not in steps
+    values = {"recipient": "daemon", "path": "/run/keeper/daemon.sock", "group": "clients",
+              "deploy_root": "/srv/deploy", "name": "vault-a"}
+    shown = textwrap.dedent(text="\n".join(steps.splitlines()[2:])).splitlines()
+
+    def with_a_value(match: re.Match[str]) -> str:
+        return f"{match[1]}: {values[match[1]]}"
+
+    lines = [re.sub(pattern=r"(\w+): <.+>$", repl=with_a_value, string=line) for line in shown]
+    with_value = [number for number, line in enumerate(shown) if line != lines[number]]
+    assert len(with_value) == 6
+    parse_config(text="\n".join(lines))                     # the shown keys are a complete configuration
+    for number in with_value:                           # and the configuration needs each of them
+        with pytest.raises(ConfigError):
+            parse_config(text="\n".join(lines[:number] + lines[number + 1:]))
