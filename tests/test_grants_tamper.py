@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from peercred_rpc import ContainerMount
+from maya_peercred_rpc import ContainerMount
 
 from daemons import GRANTS_FILE, OVERRIDE_FILE, caller_of, running_daemon, write_grants
 from vaults import VAULT, make_vault

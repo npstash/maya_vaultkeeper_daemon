@@ -1,4 +1,4 @@
-# Quality Attribute Scenarios (QAS) — vaultkeeper_daemon
+# Quality Attribute Scenarios (QAS) — maya_vaultkeeper_daemon
 
 **SDD template version:** 2
 
@@ -11,7 +11,7 @@
 ## QAS-004 — Caller that is not a compose container
 
 - **Quality attribute:** Security (authentication)
-- **Source of stimulus:** A host process, a container with a label of `refused_labels`, or a container that runs as root or can get privileges
+- **Source of stimulus:** A host process, a container with a label of `refused_labels`, a container that runs as root or can get privileges, or a container whose image has no valid signature of its repository
 - **Stimulus:** Connects to the socket of the daemon and sends a request
 - **Environment:** Normal operation
 - **Artifact:** The socket of the daemon

@@ -1,6 +1,6 @@
 """Audit line of the daemon: the fields date-time, vault, function, entry ID, caller ID, result and reason.
 
-The server of peercred-rpc writes its own audit format. AuditLine is a decorator of an AuditSink: it reads
+The server of maya-peercred-rpc writes its own audit format. AuditLine is a decorator of an AuditSink: it reads
 each line of the server and writes the line of the daemon to the next sink.
 """
 from __future__ import annotations
@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import sys
 
-from peercred_rpc import AuditSink
+from maya_peercred_rpc import AuditSink
 
 PREFIX = "AUDIT "
 AUDIT_REASON_LENGTH_MAX = 300

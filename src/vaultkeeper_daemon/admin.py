@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
-from peercred_rpc import NotGranted, PathGuard, PathKind, docker_path_guard
+from maya_peercred_rpc import NotGranted, PathGuard, PathKind, docker_path_guard
 
 from vaultkeeper_daemon.config import Activation, ConfigError, DaemonConfig, VaultConfig, load_config, parse_config
 from vaultkeeper_daemon.constants import (CONFIG_FILE, CREDENTIAL_PREFIX, DROPIN_NAME, ENCRYPTED_FOLDER,
@@ -61,16 +61,15 @@ def service_dropin(config: DaemonConfig, encrypted: Path = ENCRYPTED_FOLDER) -> 
 
 
 def socket_dropin(config: DaemonConfig) -> str:
-    """The drop-in of the socket unit: the socket path and the group of the clients."""
+    """The drop-in of the socket unit: the socket path."""
     if config.socket.activation is not Activation.SYSTEMD:
         raise ConfigError("socket.activation is bind: the units are not used")
-    return "\n".join([HEADER, "[Socket]", f"ListenStream={config.socket.path}",
-                      f"SocketGroup={config.socket.group}"]) + "\n"
+    return "\n".join([HEADER, "[Socket]", f"ListenStream={config.socket.path}"]) + "\n"
 
 
 def tmpfiles_entry(config: DaemonConfig) -> str:
-    """The tmpfiles entry of the socket folder: root and the group of the clients, mode 0750."""
-    return f"{HEADER}\nd {config.socket.folder} 0750 root {config.socket.group} -\n"
+    """The tmpfiles entry of the socket folder: root, mode 0755."""
+    return f"{HEADER}\nd {config.socket.folder} 0755 root root -\n"
 
 
 def check_vault_clones(config: DaemonConfig, guard: PathGuard) -> None:

@@ -5,7 +5,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from peercred_rpc import (CallContext, Failed, GrantEntry, InvalidGrant, JsonValue, NotGranted, Params, PathKind,
+from maya_peercred_rpc import (CallContext, Failed, GrantEntry, InvalidGrant, JsonValue, NotGranted, Params, PathKind,
                           RequestMethod)
 
 from vaultkeeper_daemon.config import VaultConfig

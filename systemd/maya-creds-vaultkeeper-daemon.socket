@@ -1,13 +1,14 @@
 # The socket of the credential daemon. It stays when the daemon restarts. The host drop-in
-# maya-creds-vaultkeeper-daemon.socket.d/host.conf gives ListenStream= and SocketGroup=. A tmpfiles entry of the host
-# makes the socket folder with the same group.
+# maya-creds-vaultkeeper-daemon.socket.d/host.conf gives ListenStream=. A tmpfiles entry of the host makes the socket
+# folder. Each local process can connect: the daemon identifies each caller and checks the signature of its image.
 [Unit]
 Description=Socket of the credential daemon of maya-creds
 
 [Socket]
 SocketUser=root
-SocketMode=0660
-DirectoryMode=0750
+SocketGroup=root
+SocketMode=0666
+DirectoryMode=0755
 RemoveOnStop=no
 Accept=no
 

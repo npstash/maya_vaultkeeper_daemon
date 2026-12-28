@@ -44,9 +44,10 @@ $package: no configuration. The units stay disabled. Do these steps:
        recipient: <the clone key name of the daemon in each vault>
        socket:
          path: <the absolute path of the socket>
-         group: <the group of the clients of the socket>
        grants:
          deploy_root: <the absolute path of the folder that holds each grants folder>
+       image_accounts:
+         - <a GitHub account whose signed images can call the daemon>
        vaults:
          - name: <the name of the vault in the requests>
            path: <the absolute path of the vault home that the daemon reads>

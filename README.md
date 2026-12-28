@@ -1,4 +1,4 @@
-# vaultkeeper_daemon
+# maya_vaultkeeper_daemon
 
 The credential daemon of maya-creds. It gives service containers the secrets of the vaults that their grants give.
 A caller holds no secret: the kernel and Docker identify each caller.

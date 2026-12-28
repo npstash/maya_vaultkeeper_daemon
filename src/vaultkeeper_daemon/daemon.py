@@ -5,27 +5,26 @@
 from __future__ import annotations
 
 import argparse
-import grp
 import os
 import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-from peercred_rpc import AuditSink, Method, ProtectionError, RpcServer, ServerConfig, protect_process, rpc_server
+from maya_peercred_rpc import AuditSink, Method, ProtectionError, RpcServer, ServerConfig, protect_process, rpc_server
 
 from vaultkeeper_daemon.audit import AuditLine, StdoutSink
-from vaultkeeper_daemon.config import Activation, ConfigError, DaemonConfig, SocketConfig, load_config
+from vaultkeeper_daemon.config import Activation, ConfigError, DaemonConfig, load_config
 from vaultkeeper_daemon.constants import METHOD, SERVER_NAME
 from vaultkeeper_daemon.secrets_get import SecretsGet
 from vaultkeeper_daemon.vault_reader import SecretsReader, vault_secrets_reader
 
-SOCKET_MODE = 0o660
+SOCKET_MODE = 0o666      # each local process can connect: the server checks each caller and its image
 
 
 def server_config(config: DaemonConfig, audit: AuditSink | None = None) -> ServerConfig:
-    """The configuration of the server of peercred-rpc. The audit lines go to `audit`, by default to stdout."""
+    """The configuration of the server of maya-peercred-rpc. The audit lines go to `audit`, by default to stdout."""
     socket_path = config.socket.path if config.socket.activation is Activation.BIND else None
-    return ServerConfig(SERVER_NAME, config.grants, socket_path=socket_path, limits=config.limits,
+    return ServerConfig(SERVER_NAME, config.grants, config.image_trust, socket_path=socket_path, limits=config.limits,
                         refused_labels=config.refused_labels, audit=AuditLine(audit or StdoutSink(), frozenset({METHOD})))
 
 
@@ -39,23 +38,13 @@ def config_reader(config: DaemonConfig) -> SecretsReader:
     return vault_secrets_reader(config.vault_paths(), config.recipient)
 
 
-def give_socket_to_group(socket: SocketConfig) -> None:
-    """Give a socket that the daemon made the group of the clients and the mode 0660."""
-    try:
-        gid = grp.getgrnam(socket.group).gr_gid
-    except KeyError:
-        raise ConfigError(f"the group {socket.group} does not exist") from None
-    os.chown(socket.path, -1, gid)
-    os.chmod(socket.path, SOCKET_MODE)
-
-
 def start(config: DaemonConfig) -> RpcServer:
     """The server of the daemon in production. The socket exists after the call."""
     server = rpc_server(server_config(config), daemon_methods(config, config_reader(config)))
     if config.socket.activation is Activation.BIND:
         try:
-            give_socket_to_group(config.socket)
-        except (ConfigError, OSError):
+            os.chmod(config.socket.path, SOCKET_MODE)
+        except OSError:
             server.shutdown()
             raise
     return server

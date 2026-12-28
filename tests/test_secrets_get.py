@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from maya_creds import Credential
-from peercred_rpc import Failed, Grants, InvalidGrant, InvalidParams, NotGranted, Params, PathKind
+from maya_peercred_rpc import Failed, Grants, InvalidGrant, InvalidParams, NotGranted, Params, PathKind
 
 from fakes import FakeContext, FakeGuard
 from vaultkeeper_daemon.config import VaultConfig

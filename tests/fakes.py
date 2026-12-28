@@ -1,9 +1,9 @@
-"""Test doubles: an audit sink in memory, a path guard and a call context of peercred-rpc."""
+"""Test doubles: an audit sink in memory, a path guard and a call context of maya-peercred-rpc."""
 from __future__ import annotations
 
 import os
 
-from peercred_rpc import AuditSink, CallContext, Caller, Grants, NotGranted, PathFacts, PathGuard, PathKind
+from maya_peercred_rpc import AuditSink, CallContext, Caller, Grants, NotGranted, PathFacts, PathGuard, PathKind
 
 CALLER = Caller("c" * 64, "sha256:" + "1" * 64, "/srv/example/containers/app", "app", "app", 1000, 1000)
 

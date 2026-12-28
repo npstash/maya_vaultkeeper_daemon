@@ -10,6 +10,7 @@ ENTRY_LENGTH_MAX: Final[int] = 256               # characters: the longest syste
 # The files of the package on the host.
 PACKAGE: Final[str] = "maya-creds-vaultkeeper-daemon"
 CONFIG_FILE: Final[Path] = Path("/etc/maya-creds-vaultkeeper-daemon/config.yaml")
+ROOT_KEYS_FILE: Final[Path] = Path("/opt/maya-creds-vaultkeeper-daemon/trusted_root.json")   # the Sigstore root keys
 SERVICE_UNIT: Final[str] = f"{PACKAGE}.service"
 SOCKET_UNIT: Final[str] = f"{PACKAGE}.socket"
 UNITS_FOLDER: Final[Path] = Path("/etc/systemd/system")

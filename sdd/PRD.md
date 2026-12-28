@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD) — vaultkeeper_daemon
+# Product Requirements Document (PRD) — maya_vaultkeeper_daemon
 
 **SDD template version:** 2/Service
 
@@ -22,7 +22,7 @@
 ## 1. Goal and context
 
 - **Problem:** Service containers need the secrets of the vaults of maya-creds. A container must hold no secret: no token, no key and no vault file.
-- **Vision:** vaultkeeper_daemon is the credential daemon of maya-creds. It gives service containers the secrets of the vaults that their grants give.
+- **Vision:** maya_vaultkeeper_daemon is the credential daemon of maya-creds. It gives service containers the secrets of the vaults that their grants give.
 
 ## 4. Scope
 
@@ -52,8 +52,8 @@
 
 - **C-01** — Implement the server side of `secrets.openrpc.json` of maya-creds. Use only that document for the protocol.
 - **C-02** — Keep grants out of the compose files.
-- **C-03** — Keep each host value in the configuration file: the socket, its group, the grants place and the vaults.
-- **C-04** — Use Python. Use only the public API of the libraries maya-creds and peercred-rpc.
+- **C-03** — Keep each host value in the configuration file: the socket, the trusted GitHub accounts, the grants place and the vaults.
+- **C-04** — Use Python. Use only the public API of the libraries maya-creds and maya-peercred-rpc.
 - **C-05** — Create no user, no group and no sudoers file.
 - **C-06** — Run the daemon as a host systemd unit, not as a container.
 

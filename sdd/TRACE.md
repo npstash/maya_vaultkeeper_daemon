@@ -1,4 +1,4 @@
-# Requirement Trace (TRACE) — vaultkeeper_daemon
+# Requirement Trace (TRACE) — maya_vaultkeeper_daemon
 
 **SDD template version:** 2/Service
 
@@ -11,7 +11,7 @@ None.
 | DESIGN item | Container | Component | Module |
 | --- | --- | --- | --- |
 | DESIGN 6.1: Daemon | Daemon | — | — |
-| DESIGN 6.1: secrets.get | Daemon | Server | library peercred-rpc |
+| DESIGN 6.1: secrets.get | Daemon | Server | library maya-peercred-rpc |
 | DESIGN 6.1: secrets.get | Daemon | Credential handler | `src/vaultkeeper_daemon/secrets_get.py` |
 | DESIGN 6.1: secrets.get | Daemon | Vault reader | `src/vaultkeeper_daemon/vault_reader.py` |
 | DESIGN 6.1: Admin command | Admin command | — | `src/vaultkeeper_daemon/admin.py` |
@@ -21,9 +21,9 @@ None.
 | DESIGN 8.1 | Daemon | — | `src/vaultkeeper_daemon/config.py` |
 | DESIGN 8.1 | Daemon | — | `src/vaultkeeper_daemon/daemon.py` |
 | DESIGN 8.1 | Admin command | — | `src/vaultkeeper_daemon/admin.py` |
-| DESIGN 8.2 | Daemon | Server | library peercred-rpc |
+| DESIGN 8.2 | Daemon | Server | library maya-peercred-rpc |
 | DESIGN 8.2 | Daemon | Credential handler | `src/vaultkeeper_daemon/secrets_get.py` |
-| DESIGN 8.3 | Daemon | Server | library peercred-rpc |
+| DESIGN 8.3 | Daemon | Server | library maya-peercred-rpc |
 | DESIGN 8.3 | Daemon | Credential handler | `src/vaultkeeper_daemon/secrets_get.py` |
 | DESIGN 8.4 | host | — | `packaging/` |
 | DESIGN 8.4 | host | — | `systemd/` |
