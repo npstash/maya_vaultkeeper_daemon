@@ -1,5 +1,15 @@
 # Releases
 
+## 0.0.5 — 2026-12-28 — 936eee0aa775
+
+### Functional changes
+- The daemon accepts a caller only if its image has a valid signature (AC-01). The configuration needs the new key `image_accounts`, and the grants files need the new key `image.repository`.
+- Each local process can connect to the socket. Remove the key `socket.group` from the configuration: it is an unknown key now.
+- The project and its repository have the new name maya_vaultkeeper_daemon. The package, the units and the admin command keep their names.
+
+### Quality attributes
+- The daemon also refuses a container whose image has no valid signature (QAS-004).
+
 ## 0.0.4 — 2026-12-22 — c1ac3236200c
 
 ### Functional changes

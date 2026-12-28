@@ -74,3 +74,6 @@
 - 20261211-01 Nestor 6c985e309542 The result of secrets.get is an object with url (or null), authority_info and secrets, from the Credential of the credential store; the audit line stays the same
 - 20261222-01 Nestor c1ac3236200c The daemon name is maya-creds-vaultkeeper-daemon (package, units, admin command, /etc, /opt and /run paths, audit field); the grants files are maya-creds-vaultkeeper-daemon-grants.yaml and maya-creds-vaultkeeper-daemon-grants.override.yaml; no old name is accepted
 - 20261222-02 Nestor c1ac3236200c The daemon uses the library maya_creds and the command creds of maya-creds; the admin command option --auth-command is --creds-command with the default creds
+- 20261228-01 Opus-5.6/Nestor 936eee0aa775 Accept a caller only if its image has a GitHub artifact attestation of the release workflow of the repository that its grants files name; the configuration names the trusted GitHub accounts, and no setting turns the check off
+- 20261228-02 Nestor 936eee0aa775 Let each local process connect to the socket: root owns the socket and its folder, and the configuration has no group of the clients
+- 20261228-03 Opus-5.6/Nestor 936eee0aa775 Verify the attestation without a network, with the Sigstore root keys that the package contains; a weekly workflow publishes a new patch version when they change

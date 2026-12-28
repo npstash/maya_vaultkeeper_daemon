@@ -1,5 +1,5 @@
-# Pinned runtime dependencies. The wheels of maya-creds and peercred-rpc come from their GitHub releases.
-peercred-rpc @ https://github.com/npstash/peercred-rpc/releases/download/peercred-rpc-v0.0.1/peercred_rpc-0.0.1-py3-none-any.whl
+# Pinned runtime dependencies. The wheels of maya-creds and maya-peercred-rpc come from their GitHub releases.
+maya-peercred-rpc @ https://github.com/npstash/maya_peercred-rpc/releases/download/maya-peercred-rpc-v0.0.2/maya_peercred_rpc-0.0.2-py3-none-any.whl
 maya-creds @ https://github.com/npstash/maya-creds/releases/download/maya-creds-v0.0.6/maya_creds-0.0.6-py3-none-any.whl
 PyYAML==6.0.3
 docker==7.2.0

@@ -1,4 +1,4 @@
-# Design — vaultkeeper_daemon
+# Design — maya_vaultkeeper_daemon
 
 **SDD template version:** 2
 
@@ -8,7 +8,7 @@
 - **Vault home:** the folder where the daemon reads a vault clone.
 - **Recipient:** the name of the clone key of the daemon. It is the same in each vault.
 - **Entry ID:** a keyed hash of the name of a system, which the credential store computes with a key of the vault. It does not show the name.
-- **Path guard:** the check of a path by peercred-rpc: its kind, its owner, its write bits and the writable container mounts of it and of its parents.
+- **Path guard:** the check of a path by maya-peercred-rpc: its kind, its owner, its write bits and the writable container mounts of it and of its parents.
 
 ## 1. Constraints
 
@@ -59,7 +59,7 @@
 - **Requirements:** none
 - **ADRs:** none
 
-A caller gives no identity and no secret in a request. The server of peercred-rpc identifies the caller of each
+A caller gives no identity and no secret in a request. The server of maya-peercred-rpc identifies the caller of each
 connection from facts of the kernel and of the Docker Engine. The daemon has no other implementation of the
 identification.
 
@@ -87,6 +87,15 @@ The server refuses the caller in these cases, and when it cannot get one of thes
 - The container has neither `no-new-privileges` nor a drop of all capabilities.
 - The container has a label of `refused_labels` of the configuration.
 - The container has no compose labels.
+- The image of the container has no valid signature of the repository that the grants files name.
+
+Each local process can connect to the socket. The signature check has these parts:
+
+- The key `image.repository` in the grants files names the GitHub repository of the image.
+- `image_accounts` of the configuration names the GitHub accounts that can own such a repository.
+- The file `image-signature.json` in the grants folder is the GitHub artifact attestation of the image. The workflow
+  `.github/workflows/release-image.yml` of the repository makes it for a tag.
+- The check needs no network. It uses the Sigstore root keys of the package. No setting turns it off.
 
 ### AC-02 — Key passphrase encrypted with the key of the host and the TPM
 
@@ -119,7 +128,7 @@ sequenceDiagram
 - **Requirements:** none
 - **ADRs:** none
 
-The service unit has `LimitCORE=0`. The daemon calls the process protection of peercred-rpc before it reads a secret:
+The service unit has `LimitCORE=0`. The daemon calls the process protection of maya-peercred-rpc before it reads a secret:
 the process is not dumpable, and its memory is locked against swap. If the call fails, the daemon stops.
 
 ```mermaid
@@ -166,7 +175,7 @@ host, the grants files in the deploy folders, the Docker Engine and systemd.
 
 ```mermaid
 flowchart TD
-    C[Service container<br/><i>client of the credential store</i>] -->|secrets.get, JSON-RPC, Unix socket| S[vaultkeeper_daemon<br/><i>this system</i>]
+    C[Service container<br/><i>client of the credential store</i>] -->|secrets.get, JSON-RPC, Unix socket| S[maya_vaultkeeper_daemon<br/><i>this system</i>]
     D[Deployer<br/><i>person or agent</i>] -->|configures, writes grants files, approves enrolment| S
     S -->|inspects containers, Engine API| E[Docker Engine<br/><i>external system</i>]
     S -->|reads encrypted vault, files| V[(Vault clones<br/><i>git repositories of the host</i>)]
@@ -187,7 +196,7 @@ flowchart TD
 flowchart TD
     C[Service container] -->|secrets.get, JSON-RPC, socket of the configuration| K
     D[Deployer] -->|configure, add-vault, remove-vault, status, command line| A
-    subgraph S[vaultkeeper_daemon]
+    subgraph S[maya_vaultkeeper_daemon]
         K[Daemon<br/><i>Python, systemd unit, root without capabilities</i>]
         A[Admin command<br/><i>Python, command of the package</i>]
     end
@@ -220,7 +229,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     subgraph K[Daemon]
-        SV[Server<br/><i>peercred-rpc</i>] --> CH[Credential handler]
+        SV[Server<br/><i>maya-peercred-rpc</i>] --> CH[Credential handler]
         CH --> VR[Vault reader]
         VR --> CS[Credential store<br/><i>maya-creds</i>]
         SV --> AL[Audit line]
@@ -232,13 +241,13 @@ flowchart TD
     CS -->|reads| R[(/run/credentials of the unit)]
 ```
 
-- **Server:** the JSON-RPC server that the library peercred-rpc provides. It takes the socket of the socket unit, or
+- **Server:** the JSON-RPC server that the library maya-peercred-rpc provides. It takes the socket of the socket unit, or
   binds the socket of the configuration. It identifies the caller, reads and checks the grants files, and gives the
-  audit line of each request to the audit line component. peercred-rpc defines its behaviour and its limits. See
+  audit line of each request to the audit line component. maya-peercred-rpc defines its behaviour and its limits. See
   AC-01.
 - **Credential handler:** the method `secrets.get`. It checks the grant of the vault and the vault paths, and gives
   the url, the authority information and the secrets of the system. See KF-01.
-- **Audit line:** an `AuditSink` of peercred-rpc. It writes the audit line of the daemon from the line of the server.
+- **Audit line:** an `AuditSink` of maya-peercred-rpc. It writes the audit line of the daemon from the line of the server.
   See section 8.5.
 - **Vault reader:** reads one system of a configured vault through the credential store of maya-creds. The store has
   only the vault source.
@@ -248,9 +257,8 @@ flowchart TD
   - The store opens the vault at each request. See AC-04.
 - **Credential store:** the credential store that the library maya-creds provides. It reads the vault clone and the
   key passphrase of the unit.
-- **Assembly:** at the start, the daemon calls the process protection of peercred-rpc, reads the configuration and
-  makes the server. See AC-03. With `socket.activation: bind`, it gives the socket the group of the configuration and
-  mode `0660`.
+- **Assembly:** at the start, the daemon calls the process protection of maya-peercred-rpc, reads the configuration and
+  makes the server. See AC-03. With `socket.activation: bind`, it gives the socket mode `0666`.
 
 ## 6. Interfaces
 
@@ -265,10 +273,10 @@ flowchart TD
 | Admin command | `status` | Give each vault with the state of its enrolment, and the state of the two units. |
 
 - The daemon has no list method and no write method.
-- The other errors of the protocol, the framing and the identification of the caller come from peercred-rpc.
+- The other errors of the protocol, the framing and the identification of the caller come from maya-peercred-rpc.
 - Each refusal gives the same error without detail.
 - A container with a writable mount of the vault home or of the vault clone, or of a parent of them, gives `-32001`.
-- peercred-rpc refuses a grants folder and a grants file in these cases: it is a link, a user other than its owner can
+- maya-peercred-rpc refuses a grants folder and a grants file in these cases: it is a link, a user other than its owner can
   write it, or a container has a writable mount of it or of a parent of it. Then each request of the caller of that
   grants folder gets `-32001`.
 - A client gives the socket path to the credential store of maya-creds, e.g. in `CREDS_TRANSPORT_SOCKET`.
@@ -286,7 +294,7 @@ flowchart TD
    audit line. It never adds the system name.
 5. If no entry of `secrets.get` in the grants gives the vault, the handler refuses with `-32001`. It reads no secret of the vault.
 6. The handler refuses a vault that the configuration does not name with `-32001`.
-7. The handler checks the vault home and the vault clone with the path guard of peercred-rpc: a folder, not a link,
+7. The handler checks the vault home and the vault clone with the path guard of maya-peercred-rpc: a folder, not a link,
    not writable by another user, and no writable container mount of it or of a parent. A missing path is no refusal
    here. A refusal gives `-32001`.
 8. The reader asks the credential store for the system. The kind of the miss of the vault source gives the result:
@@ -303,7 +311,7 @@ The deployer writes the configuration to `/etc/maya-creds-vaultkeeper-daemon/con
 `configure` does these steps:
 
 1. Read the configuration. Stop if it is not valid, or if `socket.activation` is not `systemd`.
-2. Check each vault clone with the path guard of peercred-rpc: a folder with a `vault.json` of the same owner;
+2. Check each vault clone with the path guard of maya-peercred-rpc: a folder with a `vault.json` of the same owner;
    each parent belongs to root or to that owner; no other user and no container can write them. If a check fails,
    stop before a change.
 3. Write the drop-in of the socket unit, the drop-in of the service unit and the tmpfiles entry of the socket
@@ -436,11 +444,11 @@ A YAML file at `/etc/maya-creds-vaultkeeper-daemon/config.yaml`. Each unknown ke
 | Key | Required | Default | Content |
 | --- | --- | --- | --- |
 | `recipient` | yes | — | The clone key name of the daemon in each vault |
-| `socket.path` | yes | — | The path of the socket. Its folder gets the group of `socket.group` |
-| `socket.group` | yes | — | The group of the clients. The socket gets mode `0660` |
+| `socket.path` | yes | — | The path of the socket. The socket gets mode `0666`. Its folder belongs to root, with mode `0755` |
 | `socket.activation` | no | `systemd` | `systemd`: the socket unit makes the socket. `bind`: the daemon makes the socket |
 | `grants.deploy_root` | yes | — | The folder that holds each grants folder |
-| `grants.folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. peercred-rpc defines the fields |
+| `grants.folder` | no | `{deploy_folder}` | The pattern of the grants folder of a caller. maya-peercred-rpc defines the fields |
+| `image_accounts` | yes | — | The GitHub accounts whose signed images can call the daemon. It has one account at least. See AC-01 |
 | `vaults` | yes | — | The list of the vaults. It has one vault at least |
 | `vaults[].name` | yes | — | The vault name of the requests |
 | `vaults[].path` | yes | — | The vault home that the daemon reads |
@@ -458,9 +466,11 @@ The form of each path: see DC-03.
 
 The grants folder of a caller holds `maya-creds-vaultkeeper-daemon-grants.yaml` and
 `maya-creds-vaultkeeper-daemon-grants.override.yaml`.
-peercred-rpc adds the entries of both files. An entry has exactly the field `vault`:
+maya-peercred-rpc adds the entries of both files. `image.repository` names the repository of the image (AC-01).
+An entry of `secrets.get` has exactly the field `vault`:
 
 ```yaml
+image.repository: <account>/<repository>
 secrets.get:
   - {vault: <vault name>}
 ```
@@ -470,7 +480,8 @@ An entry with another field makes the complete file not valid. Then each request
 - The default grants folder is the compose working folder of the caller container.
 - A changed grants file takes effect at the next request.
 - The refusal of a grants file or a grants folder that another user or a container can change: see section 6.1.
-- Give the deploy root and each grants folder `o+x`, and each grants file `o+r` (DC-02). Set no ACL on them (DC-07).
+- The grants folder also holds `image-signature.json`, with the same checks as a grants file.
+- Give the deploy root and each grants folder `o+x`. Give each grants file and `image-signature.json` `o+r` (DC-02). Set no ACL on them (DC-07).
 
 ### 8.3 Requests and responses
 
@@ -487,13 +498,14 @@ The schemas are in `secrets.openrpc.json` of maya-creds:
 | Path | Owner, mode | Content |
 | --- | --- | --- |
 | `/opt/maya-creds-vaultkeeper-daemon/src/`, `requirements.txt` | root, `0755` and `0644` | The code and the pinned Python dependencies. The package installs them |
-| `/opt/maya-creds-vaultkeeper-daemon/.venv/` | root, not writable by others | The virtual environment with maya-creds and peercred-rpc. The postinst makes it |
+| `/opt/maya-creds-vaultkeeper-daemon/trusted_root.json` | root, `0644` | The Sigstore root keys. The package installs them |
+| `/opt/maya-creds-vaultkeeper-daemon/.venv/` | root, not writable by others | The virtual environment with maya-creds and maya-peercred-rpc. The postinst makes it |
 | `/etc/maya-creds-vaultkeeper-daemon/config.yaml` | root, `0644` | The configuration. The deployer writes it. `add-vault` and `remove-vault` write it again |
 | `/usr/bin/maya-creds-vaultkeeper-daemon` | root, `0755` | The admin command. It starts `src/main.py admin` with the Python of the virtual environment |
 | `/usr/lib/systemd/system/maya-creds-vaultkeeper-daemon.service`, `.socket` | root, `0644` | The units. The package installs them |
 | `/etc/systemd/system/maya-creds-vaultkeeper-daemon.service.d/host.conf` | root | The vault mounts, the key passphrase and the deploy root |
-| `/etc/systemd/system/maya-creds-vaultkeeper-daemon.socket.d/host.conf` | root | The socket path and its group |
-| `/etc/tmpfiles.d/maya-creds-vaultkeeper-daemon.conf` | root | The socket folder: root, the group of the clients, mode `0750` |
+| `/etc/systemd/system/maya-creds-vaultkeeper-daemon.socket.d/host.conf` | root | The socket path |
+| `/etc/tmpfiles.d/maya-creds-vaultkeeper-daemon.conf` | root | The socket folder: root, mode `0755` |
 | `/etc/credstore.encrypted/credstore.<recipient>.cred` | root, `0600` | The key passphrase of the recipient, encrypted with the key of the host and the TPM |
 | `<vault clone>/clone.<recipient>.key` | owner of the clone, `0644` | The clone key of the daemon, encrypted with the key passphrase. Gitignored in the vault |
 
@@ -513,14 +525,14 @@ One line on stdout for each request: `AUDIT <JSON object>`. systemd gives it to 
 | `entry_id` | The entry ID of the system in the vault, also for a refusal. Empty if the vault does not open or the request has no vault. `creds --vault <vault> get-system <ID>` gives the system |
 | `caller` | The container ID of the caller, or empty for a caller that is not identified |
 | `result` | `allowed`, `refused` or `failed` |
-| `reason` | Empty for `allowed`. Else the reason of the refusal or the failure: of peercred-rpc or of the daemon |
+| `reason` | Empty for `allowed`. Else the reason of the refusal or the failure: of maya-peercred-rpc or of the daemon |
 
-The line never has a secret, a secret name or a system name. The server of peercred-rpc gives its own line to the
+The line never has a secret, a secret name or a system name. The server of maya-peercred-rpc gives its own line to the
 audit line component, an `AuditSink`. The component writes only these keys. For the reason:
 
 - The credential handler and the vault reader give only fixed texts, e.g. `no grant entry gives the vault` and
   `the vault does not open: no clone key of the recipient opens the vault`. They do not copy a text of maya-creds.
-- The path guard and the grants check of peercred-rpc give paths, e.g. `<path> has a writable mount of ...`.
+- The path guard and the grants check of maya-peercred-rpc give paths, e.g. `<path> has a writable mount of ...`.
 - The component removes each part that the client or a grants file gives: the names after `unknown params` and
   `unknown members`, and the error text after `<file> is not valid`. It cuts a reason after
   `AUDIT_REASON_LENGTH_MAX` (300) characters.
@@ -544,24 +556,24 @@ audit line component, an `AuditSink`. The component writes only these keys. For 
 | Unit | User | Main settings |
 | --- | --- | --- |
 | `maya-creds-vaultkeeper-daemon.service` | root | `CapabilityBoundingSet=` (empty), `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=tmpfs`, `PrivateTmp=yes`, `PrivateDevices=yes`, `RestrictAddressFamilies=AF_UNIX`, `SystemCallFilter=@system-service`, `IPAddressDeny=any`, `LimitCORE=0`, `LimitMEMLOCK=infinity`, `MemoryMax=` of `DAEMON_MEMORY_MAX` (1 GiB) |
-| `maya-creds-vaultkeeper-daemon.socket` | — | `SocketUser=root`, `SocketMode=0660`. The socket stays when the daemon restarts |
+| `maya-creds-vaultkeeper-daemon.socket` | — | `SocketUser=root`, `SocketGroup=root`, `SocketMode=0666`. The socket stays when the daemon restarts |
 
 The units hold no host value. The host adds the host values:
 
-- The drop-in of the socket unit gives `ListenStream=` and `SocketGroup=` from `socket` of the configuration.
+- The drop-in of the socket unit gives `ListenStream=` from `socket.path` of the configuration.
 - The drop-in of the service unit gives:
   - `BindReadOnlyPaths=<clone>:<path>` for each vault with a `clone`;
   - one `LoadCredentialEncrypted=credstore.<recipient>:/etc/credstore.encrypted/credstore.<recipient>.cred`;
   - `BindReadOnlyPaths=-<deploy root>`: the deploy root at its own path (DC-06).
-- The tmpfiles entry makes the socket folder with the group of the clients and mode `0750`.
+- The tmpfiles entry makes the socket folder for root with mode `0755`.
 
 Other behaviour of the unit:
 
 - `ProtectHome=tmpfs` gives the unit an empty `/home`. The unit sees only the binds of the drop-in.
 - The unit has no capabilities: see DC-02.
-- The daemon calls `protect_process()` of peercred-rpc before it reads a secret: no core dump, memory locked against
+- The daemon calls `protect_process()` of maya-peercred-rpc before it reads a secret: no core dump, memory locked against
   swap. If the call fails, the daemon stops. See AC-03.
-- `DAEMON_MEMORY_MAX` (1 GiB) fits the locked memory (DC-04) of the default `CONNECTIONS_MAX` (64) of peercred-rpc
+- `DAEMON_MEMORY_MAX` (1 GiB) fits the locked memory (DC-04) of the default `CONNECTIONS_MAX` (64) of maya-peercred-rpc
   with a margin.
 - The containers mount the socket folder read-only. A read-only mount does not prevent a connection to a socket.
 
@@ -570,12 +582,12 @@ Other behaviour of the unit:
 | Dependency | Container | Use |
 | --- | --- | --- |
 | Python 3, own virtual environment | Daemon | Runtime |
-| peercred-rpc | Daemon, admin command | Server, peer identification, grants, path guard, process protection |
+| maya-peercred-rpc | Daemon, admin command | Server, peer identification, grants, path guard, process protection |
 | maya-creds (library `maya_creds`) | Daemon | Vault access with the `systemd-creds` provider |
 | maya-creds (command `creds`) | Admin command | Enrolment |
 | `systemctl`, `systemd-tmpfiles` | Admin command | Units and socket folder |
 | `systemd-creds`, TPM2 library (`libtss2-rc0t64`) | Daemon | Decryption of the key passphrase. Without the library, `systemd-analyze has-tpm2` gives `partial` |
-| Docker Engine API | Daemon | Peer identification and grants check, through peercred-rpc |
+| Docker Engine API | Daemon | Peer identification and grants check, through maya-peercred-rpc |
 | PyYAML (`safe_load` only) | Daemon | Configuration |
 
 ### 9.4 Test phases
@@ -612,7 +624,7 @@ The maintainer scripts:
 - systemd runs if `/run/systemd/system` exists. In a container or a chroot it does not run: then no script changes
   a unit, and no script fails because of it.
 - The admin command starts Python with `-B`: it writes no bytecode cache into `/opt`.
-- The requirements pin the wheels of maya-creds and peercred-rpc by the URL of their GitHub release, and the other
+- The requirements pin the wheels of maya-creds and maya-peercred-rpc by the URL of their GitHub release, and the other
   packages by version. The releases are immutable.
 - The network access of pip in `postinst`: see DC-05.
 - `packaging/build-deb.sh [OUT_DIR]` writes `maya-creds-vaultkeeper-daemon_<VERSION>_all.deb` into `OUT_DIR`. The
@@ -625,6 +637,10 @@ The release:
 3. The workflow runs the tests on Python 3.12 and 3.14, checks the tag against `packaging/VERSION` and builds the
    package. It installs the package in Ubuntu 24.04 and 26.04 containers and runs the smoke commands. Then it
    creates the GitHub release with the package and `SHA256SUMS`.
+
+The workflow `update-root-keys.yml` runs each week. It gets the Sigstore root keys with
+`packaging/update-root-keys.sh`. If the keys changed, it runs the tests, raises the patch version, commits and tags
+on `main`, and starts `release.yml` for the tag. This needs no person, and it does not update `STR.md`.
 
 ### 9.6 Installation
 
@@ -646,9 +662,9 @@ The target host needs Ubuntu 24.04 or 26.04 with systemd, Docker Engine and a TP
 
 ## 10. Open issues
 
-- **DESIGN-OI-01** — [#13](https://github.com/npstash/vaultkeeper_daemon/issues/13): verify after the installation that the
+- **DESIGN-OI-01** — [#13](https://github.com/npstash/maya_vaultkeeper_daemon/issues/13): verify after the installation that the
   daemon with `ProtectHome=tmpfs` reads the grants files through the bind of the deploy root.
-- **DESIGN-OI-02** — [#14](https://github.com/npstash/vaultkeeper_daemon/issues/14): verify after the installation that the
+- **DESIGN-OI-02** — [#14](https://github.com/npstash/maya_vaultkeeper_daemon/issues/14): verify after the installation that the
   memory of the daemon stays below `DAEMON_MEMORY_MAX` (1 GiB) with `CONNECTIONS_MAX` (64) connections.
 
 ## 11. Default values

@@ -15,9 +15,11 @@ from vaultkeeper_daemon.config import ConfigError, parse_config
 PROJECT = Path(__file__).resolve().parent.parent
 PACKAGE = "maya-creds-vaultkeeper-daemon"
 OPT = f"opt/{PACKAGE}"
+ACCOUNT = "- <a GitHub account whose signed images can call the daemon>"
 EXECUTABLES = {f"usr/bin/{PACKAGE}"}
 FILES = {
     f"{OPT}/requirements.txt",
+    f"{OPT}/trusted_root.json",
     f"{OPT}/src/main.py",
     *(f"{OPT}/src/vaultkeeper_daemon/{path.name}" for path in (PROJECT / "src" / "vaultkeeper_daemon").glob("*.py")),
     f"usr/lib/systemd/system/{PACKAGE}.service",
@@ -123,14 +125,14 @@ def test_postinst_shows_the_required_keys(deb: Path, tmp_path: Path) -> None:
     steps = postinst[postinst.index("Do these steps:"):postinst.index("2. Run:")]
     assert "1. Write $config with these required keys:" in steps
     assert "http" not in steps and "section" not in steps
-    values = {"recipient": "daemon", "path": "/run/keeper/daemon.sock", "group": "clients",
-              "deploy_root": "/srv/deploy", "name": "vault-a"}
+    values = {"recipient": "daemon", "path": "/run/keeper/daemon.sock", "deploy_root": "/srv/deploy", "name": "vault-a"}
     shown = textwrap.dedent(text="\n".join(steps.splitlines()[2:])).splitlines()
 
     def with_a_value(match: re.Match[str]) -> str:
         return f"{match[1]}: {values[match[1]]}"
 
-    lines = [re.sub(pattern=r"(\w+): <.+>$", repl=with_a_value, string=line) for line in shown]
+    lines = [re.sub(pattern=r"(\w+): <.+>$", repl=with_a_value, string=line).replace(ACCOUNT, "- example")
+             for line in shown]
     with_value = [number for number, line in enumerate(shown) if line != lines[number]]
     assert len(with_value) == 6
     parse_config(text="\n".join(lines))                     # the shown keys are a complete configuration

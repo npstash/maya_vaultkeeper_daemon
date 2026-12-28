@@ -1,4 +1,4 @@
-# Software Test Plan (STP) — vaultkeeper_daemon
+# Software Test Plan (STP) — maya_vaultkeeper_daemon
 
 **SDD template version:** 2
 
@@ -12,15 +12,15 @@ None.
 | --- | --- | --- |
 | Audit sink in memory | `tests/fakes.py` | The output of the audit lines to journald. It keeps the lines for the test |
 | Fake path guard | `tests/fakes.py` | The path guard. It keeps each checked path and refuses the paths that the test gives |
-| Fake call context | `tests/fakes.py` | One request of the server of peercred-rpc, with a fixed caller and fixed grants |
+| Fake call context | `tests/fakes.py` | One request of the server of maya-peercred-rpc, with a fixed caller and fixed grants |
 | Fake vault reader | `tests/test_secrets_get.py` | The vault reader, with one vault with one system, or a vault that does not open |
 | Mock of the credential store | `tests/test_vault_reader.py` | The credential store. The test makes it from the real class of maya-creds |
 | Fake command `creds` | `tests/test_admin.py` | The enrol command of maya-creds. It writes the key file and the files of the enrolment request |
 | Fake host commands | `tests/test_admin.py` | `systemctl` and `systemd-tmpfiles` of the host |
-| Test caller and test container mounts | `tests/daemons.py` | The caller that the kernel and the Docker Engine give, and the mounts of the containers. The test server of peercred-rpc takes them |
+| Test caller and test container mounts | `tests/daemons.py` | The caller that the kernel and the Docker Engine give, and the mounts of the containers. The test server of maya-peercred-rpc takes them |
 | Client of the protocol | `tests/daemons.py` | A client of the daemon: it sends JSON-RPC requests through the socket |
 
-Each test with a temporary vault uses the real credential store of maya-creds. The tests with a daemon use also the real server of peercred-rpc.
+Each test with a temporary vault uses the real credential store of maya-creds. The tests with a daemon use also the real server of maya-peercred-rpc.
 
 Test data: the tests make each vault, each grants file and each configuration themselves. `tests/vaults.py` makes
 temporary vaults through `maya_creds.testing`, with a clone key that has no key passphrase and with the systems
@@ -51,7 +51,7 @@ Isolation:
 | DESIGN 6.2: Credential handler | `tests/test_secrets_get.py` |
 | DESIGN 6.2: Vault reader | `tests/test_vault_reader.py::test_reads_each_secret_of_a_system`, `tests/test_vault_reader.py::test_only_the_clone_key_of_the_recipient_opens_the_vault`, `tests/test_vault_reader.py::test_the_clone_key_of_another_recipient_opens_its_vault`, `tests/test_vault_reader.py::test_missing_mount_does_not_open`, `tests/test_vault_reader.py::test_writes_no_access_log`, `tests/test_vault_reader.py::test_store_failure_does_not_open_and_gives_no_text_of_the_store`, `tests/test_vault_reader.py::test_entry_id_only_for_a_vault_that_opens` |
 | DESIGN 6.2: Audit line | `tests/test_daemon.py::test_audit_line_has_exactly_the_fields_of_the_daemon`, `tests/test_daemon.py::test_server_line_that_is_not_json_gives_a_line_with_empty_fields`, `tests/test_daemon.py::test_reason_loses_the_free_text_of_the_client_and_of_a_grants_file` |
-| DESIGN 8.1 | `tests/test_config.py`, `tests/test_daemon.py::test_server_config_takes_the_values_of_the_configuration`, `tests/test_daemon.py::test_bound_socket_gets_the_group_and_mode_0660` |
+| DESIGN 8.1 | `tests/test_config.py`, `tests/test_daemon.py::test_server_config_takes_the_values_of_the_configuration`, `tests/test_daemon.py::test_bound_socket_is_open_for_each_local_process` |
 | DESIGN 8.2 | `tests/test_secrets_get.py::test_grant_entry_gives_exactly_one_vault`, `tests/test_secrets_e2e.py::test_unknown_method_and_invalid_grants_file` |
 | DESIGN 8.3 | `tests/test_secrets_e2e.py::test_granted_vault_gives_the_secrets`, `tests/test_secrets_e2e.py::test_vault_that_is_not_granted_is_refused` |
 | DESIGN 8.4 | `tests/test_package.py::test_files_modes_and_owners`, `tests/test_package.py::test_wrapper_starts_the_admin_command_with_the_python_of_the_package`, `tests/test_admin.py::test_socket_dropin_and_tmpfiles_entry_give_the_host_values`, `tests/test_admin.py::test_enrol_runs_the_enrol_command_for_each_vault_without_a_key`, `tests/test_admin.py::test_configure_writes_the_host_files_enrols_and_restarts_the_units` |
@@ -77,12 +77,13 @@ Isolation:
 
 ### M-01 — Caller that is not a compose container
 
-Preconditions: the units are installed on the target host; a test container of a compose project runs as a user other than root, with a read-only root file system, `no-new-privileges` and the socket folder mounted read-only; its grants give a test vault.
+Preconditions: the units are installed on the target host; a test container of a compose project runs as a user other than root, with a read-only root file system, `no-new-privileges` and the socket folder mounted read-only; its image has an attestation; its grants give a test vault.
 
 1. Run `docker exec` in the test container to send a granted `secrets.get` through the read-only mount. Expected: the secrets.
 2. Send the same request from a host shell. Expected: `-32001`.
 3. Send it from a container with a label of `refused_labels`. Expected: `-32001`.
 4. Send it from a container that runs as root. Expected: `-32001`.
+5. Send it from a container whose grants folder has no `image-signature.json`. Expected: `-32001`.
 
 ### M-02 — Copy of the disk
 

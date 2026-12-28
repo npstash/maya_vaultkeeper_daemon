@@ -2,10 +2,12 @@ name: Release
 
 # A tag maya-creds-vaultkeeper-daemon-vX.Y.Z releases the apt package with the version X.Y.Z of packaging/VERSION.
 # The releases are immutable: the release is created only after the install test passed.
+# update-root-keys.yml starts it for a tag with workflow_dispatch.
 
 on:
   push:
     tags: ['maya-creds-vaultkeeper-daemon-v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -92,7 +94,7 @@ jobs:
               [ "$code" -eq 1 ]
               grep -q "^error: the configuration /etc/$PACKAGE/config.yaml cannot be read" <<<"$output"
               if grep -q Traceback <<<"$output"; then exit 1; fi
-              "/opt/$PACKAGE/.venv/bin/python" -c "import maya_creds, peercred_rpc, yaml, docker"
+              "/opt/$PACKAGE/.venv/bin/python" -c "import maya_creds, maya_peercred_rpc, yaml, docker"
               dpkg-query -W -f="\${Status}\n" libtss2-rc0t64 | grep -qx "install ok installed"
               [ ! -e "/opt/$PACKAGE/src/__pycache__" ]
               apt-get purge -y "$PACKAGE"

@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import yaml
-from peercred_rpc import PathKind
+from maya_peercred_rpc import PathKind
 
 from fakes import FakeGuard
 from vaultkeeper_daemon import admin
@@ -21,8 +21,9 @@ from vaultkeeper_daemon.config import ConfigError, load_config, parse_config
 PROJECT = Path(__file__).resolve().parent.parent
 CONFIG = """\
 recipient: vaultkeeper-example
-socket: {path: /run/example-services/vaultkeeper.sock, group: example-services}
+socket: {path: /run/example-services/vaultkeeper.sock}
 grants: {deploy_root: /srv/example/containers}
+image_accounts: [example]
 vaults:
   - {name: vault-example, path: /run/vk/vault-example, clone: /srv/example/vaults/vault-example}
   - {name: vault-other, path: /srv/example/vaults/vault-other}
@@ -43,10 +44,10 @@ def test_service_dropin_binds_each_clone_and_loads_the_one_passphrase() -> None:
 def test_socket_dropin_and_tmpfiles_entry_give_the_host_values() -> None:
     config = parse_config(CONFIG)
     assert socket_dropin(config).splitlines()[1:] == [
-        "[Socket]", "ListenStream=/run/example-services/vaultkeeper.sock", "SocketGroup=example-services"]
-    assert tmpfiles_entry(config).splitlines()[-1] == "d /run/example-services 0750 root example-services -"
+        "[Socket]", "ListenStream=/run/example-services/vaultkeeper.sock"]
+    assert tmpfiles_entry(config).splitlines()[-1] == "d /run/example-services 0755 root root -"
     with pytest.raises(ConfigError):
-        socket_dropin(parse_config(CONFIG.replace("example-services}", "example-services, activation: bind}")))
+        socket_dropin(parse_config(CONFIG.replace("vaultkeeper.sock}", "vaultkeeper.sock, activation: bind}")))
 
 
 class FakeCreds:
@@ -177,7 +178,7 @@ def test_configure_refuses_a_clone_before_a_change(tmp_path: Path) -> None:
     with pytest.raises(ConfigError):
         Admin(layout, FakeGuard(), commands).configure()
     assert commands.commands == [] and not layout.service_dropin.exists()
-    bind = enrol_config(tmp_path).replace("example-services}", "example-services, activation: bind}")
+    bind = enrol_config(tmp_path).replace("vaultkeeper.sock}", "vaultkeeper.sock, activation: bind}")
     layout.config_file.write_text(bind)
     with pytest.raises(ConfigError, match="activation"):
         Admin(layout, FakeGuard(), commands).configure()
@@ -250,8 +251,8 @@ def test_service_unit_has_the_hardening() -> None:
 
 def test_socket_unit_has_no_host_values() -> None:
     socket = unit("maya-creds-vaultkeeper-daemon.socket")["Socket"]
-    assert (socket["SocketUser"], socket["SocketMode"], socket["Accept"]) == ("root", "0660", "no")
-    assert "ListenStream" not in socket and "SocketGroup" not in socket
+    assert (socket["SocketUser"], socket["SocketMode"], socket["Accept"]) == ("root", "0666", "no")
+    assert "ListenStream" not in socket and socket["SocketGroup"] == "root"
 
 
 def test_files_have_no_host_names() -> None:

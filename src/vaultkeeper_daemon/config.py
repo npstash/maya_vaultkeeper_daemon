@@ -8,14 +8,14 @@ from enum import Enum
 from pathlib import Path
 
 import yaml
-from peercred_rpc import GrantsLocation, Limits
+from maya_peercred_rpc import GrantsLocation, ImageTrust, Limits
 
-from vaultkeeper_daemon.constants import NAME_PATTERN
+from vaultkeeper_daemon.constants import NAME_PATTERN, ROOT_KEYS_FILE
 
 SAFE_PATH = re.compile(r"/[A-Za-z0-9._/@+-]*")     # no space, no quote and no ':' in a path of a unit setting
-GROUP = re.compile(r"[a-z_][a-z0-9_-]{0,31}")
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,127}")
-TOP_KEYS = frozenset({"recipient", "socket", "grants", "vaults", "limits", "refused_labels"})
+REQUIRED_KEYS = frozenset({"recipient", "socket", "grants", "image_accounts", "vaults"})
+OPTIONAL_KEYS = frozenset({"limits", "refused_labels"})
 LIMIT_KEYS = frozenset(limit.name for limit in dataclasses.fields(Limits))
 
 
@@ -51,10 +51,9 @@ class VaultConfig:
 
 @dataclass(frozen=True)
 class SocketConfig:
-    """The socket of the daemon: its path, the group of its clients and the activation."""
+    """The socket of the daemon: its path and the activation."""
 
     path: str
-    group: str
     activation: Activation = Activation.SYSTEMD
 
     @property
@@ -70,6 +69,7 @@ class DaemonConfig:
     recipient: str
     socket: SocketConfig
     grants: GrantsLocation
+    image_trust: ImageTrust
     vaults: tuple[VaultConfig, ...]
     limits: Limits = field(default_factory=Limits)
     refused_labels: frozenset[str] = frozenset()
@@ -106,14 +106,14 @@ def _path(value: object, where: str) -> str:
 
 
 def _socket(value: object) -> SocketConfig:
-    item = _mapping(value, "socket", frozenset({"path", "group"}), frozenset({"activation"}))
+    item = _mapping(value, "socket", frozenset({"path"}), frozenset({"activation"}))
     path = _path(item["path"], "socket.path")
     if path.count("/") < 2:
         raise ConfigError("socket.path must be in a folder below /")
     activation = item.get("activation", Activation.SYSTEMD.value)
     if activation not in {a.value for a in Activation}:
         raise ConfigError("socket.activation must be systemd or bind")
-    return SocketConfig(path, _text(item["group"], "socket.group", GROUP), Activation(activation))
+    return SocketConfig(path, Activation(activation))
 
 
 def _grants(value: object) -> GrantsLocation:
@@ -126,6 +126,15 @@ def _grants(value: object) -> GrantsLocation:
         return GrantsLocation(deploy_root, folder)
     except ValueError as exc:
         raise ConfigError(f"grants: {exc}") from None
+
+
+def _image_trust(value: object) -> ImageTrust:
+    if not isinstance(value, list) or not value or not all(isinstance(account, str) for account in value):
+        raise ConfigError("image_accounts must be a list with at least one GitHub account")
+    try:
+        return ImageTrust(frozenset(str(account) for account in value), str(ROOT_KEYS_FILE))
+    except ValueError as exc:
+        raise ConfigError(f"image_accounts: {exc}") from None
 
 
 def _vaults(value: object) -> tuple[VaultConfig, ...]:
@@ -185,10 +194,10 @@ def parse_config(text: str) -> DaemonConfig:
         document = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         raise ConfigError(f"the configuration is not valid YAML: {exc}") from None
-    top = _mapping(document, "the configuration", frozenset({"recipient", "socket", "grants", "vaults"}),
-                   TOP_KEYS - {"recipient", "socket", "grants", "vaults"})
+    top = _mapping(document, "the configuration", REQUIRED_KEYS, OPTIONAL_KEYS)
     return DaemonConfig(recipient=_text(top["recipient"], "recipient", re.compile(NAME_PATTERN)),
-                        socket=_socket(top["socket"]), grants=_grants(top["grants"]), vaults=_vaults(top["vaults"]),
+                        socket=_socket(top["socket"]), grants=_grants(top["grants"]),
+                        image_trust=_image_trust(top["image_accounts"]), vaults=_vaults(top["vaults"]),
                         limits=_limits(top.get("limits")), refused_labels=_labels(top.get("refused_labels")))
 
 

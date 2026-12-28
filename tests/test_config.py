@@ -4,15 +4,16 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from peercred_rpc import GrantsLocation, Limits
+from maya_peercred_rpc import GrantsLocation, Limits
 
 from vaultkeeper_daemon.config import (Activation, ConfigError, SocketConfig, VaultConfig, load_config,
                                        parse_config)
 
 MINIMAL = """\
 recipient: vaultkeeper-example
-socket: {path: /run/example/vaultkeeper.sock, group: example-services}
+socket: {path: /run/example/vaultkeeper.sock}
 grants: {deploy_root: /srv/example/containers}
+image_accounts: [example]
 vaults:
   - {name: vault-example, path: /run/example-vaults/vault-example}
 """
@@ -20,8 +21,9 @@ vaults:
 
 FULL = """\
 recipient: vaultkeeper-example
-socket: {path: /run/example-services/vaultkeeper.sock, group: example-services, activation: systemd}
+socket: {path: /run/example-services/vaultkeeper.sock, activation: systemd}
 grants: {deploy_root: /srv/example/containers, folder: "{deploy_folder}"}
+image_accounts: [example]
 vaults:
   - name: vault-example
     path: /run/maya-creds-vaultkeeper-daemon/vaults/vault-example
@@ -35,8 +37,8 @@ limits: {request_size_max: 1024, connections_max: 8, caller_connections_max: 2, 
 def test_configuration_with_each_key_is_valid() -> None:
     config = parse_config(FULL)
     assert config.recipient == "vaultkeeper-example"
-    assert config.socket == SocketConfig("/run/example-services/vaultkeeper.sock", "example-services",
-                                         Activation.SYSTEMD)
+    assert config.socket == SocketConfig("/run/example-services/vaultkeeper.sock", Activation.SYSTEMD)
+    assert config.image_trust.accounts == frozenset({"example"})
     assert config.grants == GrantsLocation("/srv/example/containers", "{deploy_folder}")
     assert config.vaults == (VaultConfig("vault-example", Path("/run/maya-creds-vaultkeeper-daemon/vaults/vault-example"),
                                          Path("/srv/example/vaults/vault-example")),)
@@ -54,7 +56,7 @@ def test_minimal_configuration_takes_the_defaults() -> None:
 
 
 def test_optional_keys() -> None:
-    config = parse_config(MINIMAL.replace("example-services}", "example-services, activation: bind}")
+    config = parse_config(MINIMAL.replace("vaultkeeper.sock}", "vaultkeeper.sock, activation: bind}")
                           + "limits: {connections_max: 8, idle_timeout_s: 1.5}\nrefused_labels: [example.created]\n")
     assert config.socket.activation is Activation.BIND
     assert config.limits == Limits(connections_max=8, idle_timeout_s=1.5)
@@ -66,8 +68,12 @@ def test_optional_keys() -> None:
     ("recipient: vaultkeeper-example\n", ""),                                    # no recipient
     ("/run/example/vaultkeeper.sock", "run/vaultkeeper.sock"),                   # relative socket
     ("/run/example/vaultkeeper.sock", "/vaultkeeper.sock"),                      # no socket folder
-    ("group: example-services", "group: Example Group"),
-    ("group: example-services}", "group: example-services, activation: inetd}"),
+    ("vaultkeeper.sock}", "vaultkeeper.sock, group: example}"),                  # unknown key of the socket
+    ("vaultkeeper.sock}", "vaultkeeper.sock, activation: inetd}"),
+    ("image_accounts: [example]\n", ""),                                         # no trusted account
+    ("image_accounts: [example]", "image_accounts: []"),
+    ("image_accounts: [example]", "image_accounts: example"),
+    ("image_accounts: [example]", "image_accounts: [example/app]"),              # a repository is not an account
     ("/srv/example/containers", "/srv/example/../containers"),
     ("deploy_root: /srv/example/containers}", "deploy_root: /srv/x, folder: '{user}'}"),
     ("/run/example-vaults/vault-example}", "'/run/a b'}"),                       # a space in a unit setting

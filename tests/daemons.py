@@ -1,4 +1,4 @@
-"""A running daemon for the tests: the real server of peercred-rpc with a test caller, and a client of the protocol."""
+"""A running daemon for the tests: the real server of maya-peercred-rpc with a test caller, and a client of the protocol."""
 from __future__ import annotations
 
 import dataclasses
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from collections.abc import Sequence
 
-from peercred_rpc import Caller, ContainerMount, GrantsLocation, RpcServer, ServerBuilder
+from maya_peercred_rpc import Caller, ContainerMount, GrantsLocation, ImageTrust, RpcServer, ServerBuilder
 
 from fakes import MemoryAudit
 from vaultkeeper_daemon.config import Activation, DaemonConfig, SocketConfig, VaultConfig
@@ -20,6 +20,7 @@ from vaultkeeper_daemon.daemon import config_reader, daemon_methods, server_conf
 from vaultkeeper_daemon.vault_reader import SecretsReader
 from vaults import RECIPIENT, SYSTEMS
 
+ROOT_KEYS = Path(__file__).resolve().parent.parent / "packaging" / "trusted_root.json"
 SOCKET = "vaultkeeper.sock"     # relative to the working folder: a socket path has at most 107 bytes
 GRANTS_FILE = "maya-creds-vaultkeeper-daemon-grants.yaml"
 OVERRIDE_FILE = "maya-creds-vaultkeeper-daemon-grants.override.yaml"
@@ -84,8 +85,9 @@ class RunningDaemon:
 
 def daemon_config(root: Path, vaults: dict[str, Path], recipient: str = RECIPIENT) -> DaemonConfig:
     """A configuration with the deploy root `root` and a socket that the daemon binds."""
-    return DaemonConfig(recipient=recipient, socket=SocketConfig(SOCKET, "example-services", Activation.BIND),
+    return DaemonConfig(recipient=recipient, socket=SocketConfig(SOCKET, Activation.BIND),
                         grants=GrantsLocation(str(root)),
+                        image_trust=ImageTrust(frozenset({"example"}), str(ROOT_KEYS)),
                         vaults=tuple(VaultConfig(name, home) for name, home in vaults.items()))
 
 
