@@ -25,6 +25,7 @@ FILES = {
     f"usr/lib/systemd/system/{PACKAGE}.service",
     f"usr/lib/systemd/system/{PACKAGE}.socket",
     f"usr/share/doc/{PACKAGE}/copyright",
+    f"usr/share/{PACKAGE}/npstash.sources",
     *EXECUTABLES,
 }
 
@@ -116,6 +117,11 @@ def test_maintainer_scripts(deb: Path, tmp_path: Path) -> None:
     postinst = (tmp_path / "postinst").read_text(encoding="utf-8")
     assert "pip install --no-input --disable-pip-version-check" in postinst
     assert "[ -d /run/systemd/system ]" in postinst
+    install = 'install -D -m 0644 "/usr/share/$package/npstash.sources" /etc/apt/sources.list.d/npstash.sources'
+    assert postinst.index("pip install") < postinst.index(install) < postinst.index('if [ ! -f "$config" ]')
+    purge = (tmp_path / "postrm").read_text(encoding="utf-8").split("\npurge)\n")[1]
+    assert "if ! ls /usr/share/*/npstash.sources >/dev/null 2>&1; then" in purge
+    assert "rm -f /etc/apt/sources.list.d/npstash.sources" in purge
 
 
 def test_postinst_shows_the_required_keys(deb: Path, tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 #!/bin/sh
 # postinst of maya-creds-vaultkeeper-daemon: make the virtual environment, install the pinned requirements,
-# then apply the configuration if it exists. The daemon never starts without a configuration.
+# write the apt source, then apply the configuration if it exists. The daemon never starts without a configuration.
 set -e
 package=maya-creds-vaultkeeper-daemon
 opt=/opt/$package
@@ -33,6 +33,9 @@ configure)
         echo "$package: check the network access to github.com and pypi.org, then run: sudo dpkg --configure -a" >&2
         exit 1
     fi
+
+    # The apt source of the npstash packages. Each npstash package writes the same file.
+    install -D -m 0644 "/usr/share/$package/npstash.sources" /etc/apt/sources.list.d/npstash.sources
 
     if systemd_runs; then
         systemctl daemon-reload

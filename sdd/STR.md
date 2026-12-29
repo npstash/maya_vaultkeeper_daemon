@@ -6,9 +6,9 @@
 
 | Item | Value |
 | --- | --- |
-| Commit | 936eee0aa775 |
-| Version of `maya-creds-vaultkeeper-daemon` | 0.0.5 |
-| Date of the test run | 2026-12-28 |
+| Commit | 0b25874d6785 |
+| Version of `maya-creds-vaultkeeper-daemon` | 0.0.6 |
+| Date of the test run | 2026-12-29 |
 
 ## 2. Results
 

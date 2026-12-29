@@ -77,3 +77,5 @@
 - 20261228-01 Opus-5.6/Nestor 936eee0aa775 Accept a caller only if its image has a GitHub artifact attestation of the release workflow of the repository that its grants files name; the configuration names the trusted GitHub accounts, and no setting turns the check off
 - 20261228-02 Nestor 936eee0aa775 Let each local process connect to the socket: root owns the socket and its folder, and the configuration has no group of the clients
 - 20261228-03 Opus-5.6/Nestor 936eee0aa775 Verify the attestation without a network, with the Sigstore root keys that the package contains; a weekly workflow publishes a new patch version when they change
+- 20261229-01 Opus-5.6/Nestor 0b25874d6785 The postinst writes the shared apt source /etc/apt/sources.list.d/npstash.sources with the public key of the repository at each installation and upgrade
+- 20261229-02 Opus-5.6/Nestor 0b25874d6785 The purge of the last npstash package deletes the apt source; a removal keeps it

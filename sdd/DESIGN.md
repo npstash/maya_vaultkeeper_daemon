@@ -506,6 +506,7 @@ The schemas are in `secrets.openrpc.json` of maya-creds:
 | `/etc/systemd/system/maya-creds-vaultkeeper-daemon.service.d/host.conf` | root | The vault mounts, the key passphrase and the deploy root |
 | `/etc/systemd/system/maya-creds-vaultkeeper-daemon.socket.d/host.conf` | root | The socket path |
 | `/etc/tmpfiles.d/maya-creds-vaultkeeper-daemon.conf` | root | The socket folder: root, mode `0755` |
+| `/etc/apt/sources.list.d/npstash.sources` | root, `0644` | The signed apt source of the npstash packages, with the public key. Each npstash package writes the same file |
 | `/etc/credstore.encrypted/credstore.<recipient>.cred` | root, `0600` | The key passphrase of the recipient, encrypted with the key of the host and the TPM |
 | `<vault clone>/clone.<recipient>.key` | owner of the clone, `0644` | The clone key of the daemon, encrypted with the key passphrase. Gitignored in the vault |
 
@@ -616,10 +617,10 @@ The maintainer scripts:
 
 | Script and argument | Steps |
 | --- | --- |
-| `postinst configure` | 1. Make `/opt/maya-creds-vaultkeeper-daemon/.venv` with `python3 -m venv`. Make it again if its Python version X.Y is not the version of `python3`. 2. Install `requirements.txt` with pip. If pip fails, stop with an error. 3. If systemd runs, reload it. 4. If the configuration exists and systemd runs, run `configure`. If `configure` fails, show a warning; the installation continues. 5. Without a configuration, keep the units disabled and show the next steps. |
+| `postinst configure` | 1. Make `/opt/maya-creds-vaultkeeper-daemon/.venv` with `python3 -m venv`. Make it again if its Python version X.Y is not the version of `python3`. 2. Install `requirements.txt` with pip. If pip fails, stop with an error. 3. Write the apt source `npstash.sources`. 4. If systemd runs, reload it. 5. If the configuration exists and systemd runs, run `configure`. If `configure` fails, show a warning; the installation continues. 6. Without a configuration, keep the units disabled and show the next steps. |
 | `prerm remove` | Stop the units if systemd runs. Disable the units. |
 | `postrm remove` | Delete the virtual environment. Reload systemd if it runs. |
-| `postrm purge` | Also delete the two drop-ins `host.conf` and the tmpfiles entry. Keep the configuration, the `.cred` file and the vault clones. |
+| `postrm purge` | Also delete the two drop-ins `host.conf` and the tmpfiles entry. Delete the apt source if no other npstash package is installed. Keep the configuration, the `.cred` file and the vault clones. |
 
 - systemd runs if `/run/systemd/system` exists. In a container or a chroot it does not run: then no script changes
   a unit, and no script fails because of it.
@@ -646,10 +647,10 @@ on `main`, and starts `release.yml` for the tag. This needs no person, and it do
 
 The target host needs Ubuntu 24.04 or 26.04 with systemd, Docker Engine and a TPM 2.0.
 
-1. Add the apt source and install the package:
+1. Install the apt source and the package. Each upgrade of the package writes the apt source again:
 
    ```bash
-   echo "deb [trusted=yes] https://npstash.github.io/apt stable main" | sudo tee /etc/apt/sources.list.d/npstash.list
+   sudo curl -fsSL -o /etc/apt/sources.list.d/npstash.sources https://npstash.github.io/apt/npstash.sources
    sudo apt update
    sudo apt install maya-creds-vaultkeeper-daemon
    ```

@@ -97,8 +97,13 @@ jobs:
               "/opt/$PACKAGE/.venv/bin/python" -c "import maya_creds, maya_peercred_rpc, yaml, docker"
               dpkg-query -W -f="\${Status}\n" libtss2-rc0t64 | grep -qx "install ok installed"
               [ ! -e "/opt/$PACKAGE/src/__pycache__" ]
+              cmp "/usr/share/$PACKAGE/npstash.sources" /etc/apt/sources.list.d/npstash.sources
               apt-get purge -y "$PACKAGE"
               [ ! -e "/opt/$PACKAGE" ]
+              # The apt source stays for maya-creds. The purge of the last npstash package deletes it.
+              [ -e /etc/apt/sources.list.d/npstash.sources ]
+              apt-get purge -y maya-creds
+              [ ! -e /etc/apt/sources.list.d/npstash.sources ]
             '
 
   release:

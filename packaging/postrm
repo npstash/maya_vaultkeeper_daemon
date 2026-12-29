@@ -1,6 +1,7 @@
 #!/bin/sh
 # postrm of maya-creds-vaultkeeper-daemon. remove: delete the virtual environment.
-# purge: also delete the drop-ins and the tmpfiles entry of the admin command.
+# purge: also delete the drop-ins and the tmpfiles entry of the admin command, and the apt source after the
+# last npstash package.
 # purge keeps the configuration in /etc/maya-creds-vaultkeeper-daemon/, the systemd credential and the vault clones.
 set -e
 package=maya-creds-vaultkeeper-daemon
@@ -34,6 +35,10 @@ purge)
         rmdir "/etc/systemd/system/$unit.d" 2>/dev/null || true
     done
     rm -f "/etc/tmpfiles.d/$package.conf"
+    # The apt source stays while another npstash package is installed.
+    if ! ls /usr/share/*/npstash.sources >/dev/null 2>&1; then
+        rm -f /etc/apt/sources.list.d/npstash.sources
+    fi
     reload_systemd
     ;;
 upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)

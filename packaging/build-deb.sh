@@ -18,7 +18,8 @@ doc="$stage/usr/share/doc/$package"
 
 umask 022
 rm -rf "$stage"
-mkdir -p "$stage/DEBIAN" "$opt/src" "$stage/usr/bin" "$stage/usr/lib/systemd/system" "$doc" "$out"
+mkdir -p "$stage/DEBIAN" "$opt/src" "$stage/usr/bin" "$stage/usr/lib/systemd/system" \
+    "$stage/usr/share/$package" "$doc" "$out"
 
 # The code without the bytecode caches, the pinned requirements, the Sigstore root keys and the units.
 (cd "$project/src" && find . -name '*.py' -not -path '*/__pycache__/*' -print0) \
@@ -27,6 +28,7 @@ cp "$project/requirements.txt" "$opt/requirements.txt"
 cp "$here/trusted_root.json" "$opt/trusted_root.json"
 cp "$project/systemd/$package.service" "$project/systemd/$package.socket" "$stage/usr/lib/systemd/system/"
 cp "$project/LICENSE" "$doc/copyright"
+cp "$here/npstash.sources" "$stage/usr/share/$package/npstash.sources"
 
 # The admin command. -B: the command writes no bytecode cache into /opt.
 cat > "$stage/usr/bin/$package" <<EOF
